@@ -2,105 +2,149 @@ import { Component, DestroyRef, computed, effect, inject, signal } from '@angula
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { extractErrorMessage } from '../../../../core/services/http-error';
+import { AppShellComponent } from '../../../../shared/components/app-shell/app-shell.component';
+import { IconComponent } from '../../../../shared/components/icon/icon.component';
 import { AuthApiService } from '../../services/auth-api.service';
 import { AuthService } from '../../services/auth.service';
 
 @Component({
   selector: 'app-profile',
   standalone: true,
-  imports: [FormsModule, RouterLink],
+  imports: [FormsModule, RouterLink, AppShellComponent, IconComponent],
   template: `
-    <div class="page-shell">
-      <header class="topbar">
-        <a routerLink="/" class="brand-mark">
-          <span class="brand-badge">&lt;/&gt;</span>
-          <span class="brand-name">CodeRelay</span>
-        </a>
-        <div class="topbar-actions">
-          <a routerLink="/" class="btn btn-outlined btn-sm">Tổng quan</a>
+    <app-shell
+      [breadcrumbs]="[{ label: 'Tổng quan', link: '/' }, { label: 'Hồ sơ cá nhân' }]"
+      [narrow]="true"
+    >
+      @if (toastMessage()) {
+        <div
+          class="lg-toast"
+          [attr.data-tone]="toastType() === 'error' ? 'danger' : toastType()"
+          role="status"
+          aria-live="polite"
+        >
+          <span class="lg-toast__icon">
+            <app-icon
+              [name]="
+                toastType() === 'error'
+                  ? 'error'
+                  : toastType() === 'info'
+                  ? 'info'
+                  : 'check_circle'
+              "
+              [size]="18"
+            />
+          </span>
+          <span>{{ toastMessage() }}</span>
+          <button
+            type="button"
+            class="lg-icon-btn lg-icon-btn--sm"
+            (click)="toastMessage.set(null)"
+            aria-label="Đóng thông báo"
+          >
+            <app-icon name="close" [size]="14" />
+          </button>
         </div>
-      </header>
+      }
 
-      <main class="page-content">
-        @if (authService.isInitializing()) {
-          <div class="card text-center">
-            <div class="spinner spinner-lg" aria-hidden="true"></div>
-            <p class="muted">Đang tải thông tin người dùng…</p>
+      @if (authService.isInitializing()) {
+        <div class="lg-ui-card loading-card">
+          <span class="lg-spinner lg-spinner--lg" aria-hidden="true"></span>
+          <p class="ui-callout text-muted">Đang tải thông tin người dùng…</p>
+        </div>
+      } @else {
+        <div class="lg-page-header">
+          <div>
+            <h1>Hồ sơ cá nhân</h1>
+            <p>Xem và cập nhật thông tin định danh, xác thực email và bảo mật tài khoản</p>
           </div>
-        } @else {
-          <div class="page-header">
-            <div>
-              <h1>Hồ sơ cá nhân</h1>
-              <p class="muted">
-                Xem và cập nhật thông tin định danh, xác thực email và bảo mật tài khoản
-              </p>
-            </div>
+          <a routerLink="/" class="lg-btn lg-btn-secondary lg-btn-sm">
+            <app-icon name="arrow_back" [size]="14" />
+            <span>Tổng quan</span>
+          </a>
+        </div>
+
+        <!-- User Overview Card -->
+        <section class="lg-ui-card profile-overview">
+          <div class="lg-avatar lg-avatar--xl">
+            @if (user()?.avatar_url) {
+              <img [src]="user()!.avatar_url" [alt]="displayNameLabel()" />
+            } @else {
+              <span>{{ initials() }}</span>
+            }
           </div>
 
-          @if (toastMessage()) {
-            <div
-              class="alert"
-              [class.alert-success]="toastType() === 'success'"
-              [class.alert-error]="toastType() === 'error'"
-              [class.alert-info]="toastType() === 'info'"
-              role="status"
-            >
-              <span>{{ toastMessage() }}</span>
+          <div class="profile-overview__info">
+            <div class="profile-overview__title-row">
+              <h2>{{ displayNameLabel() }}</h2>
+              <span class="lg-badge lg-badge--mono" data-tone="info" data-dot="false">
+                &#64;{{ user()?.username }}
+              </span>
+              <span class="lg-badge" data-dot="false">{{ providerLabel() }}</span>
             </div>
-          }
 
-          <!-- User Overview Card -->
-          <section class="card overview-card">
-            <div class="avatar">
-              @if (user()?.avatar_url) {
-                <img [src]="user()!.avatar_url" [alt]="displayNameLabel()" />
-              } @else {
-                <span>{{ initials() }}</span>
-              }
-            </div>
-            <div class="overview-info">
-              <div class="overview-title-row">
-                <h2>{{ displayNameLabel() }}</h2>
-                <span class="badge badge-info">&#64;{{ user()?.username }}</span>
-                <span class="badge badge-neutral">{{ providerLabel() }}</span>
-              </div>
-              <div class="overview-meta">
+            <div class="profile-overview__meta">
+              <span class="meta-item">
+                <app-icon name="mail" [size]="15" class="text-subtle" />
                 <span>{{ user()?.email || 'Chưa thiết lập email' }}</span>
-                @if (user()?.email) {
-                  <span
-                    class="badge"
-                    [class.badge-success]="user()?.email_verified"
-                    [class.badge-danger]="!user()?.email_verified"
-                  >
-                    {{ user()?.email_verified ? 'Đã xác thực' : 'Chưa xác thực' }}
-                  </span>
-                }
-                <span class="muted">Tham gia: {{ formattedJoinDate() }}</span>
-              </div>
+              </span>
+
+              @if (user()?.email) {
+                <span
+                  class="lg-badge"
+                  [attr.data-tone]="user()?.email_verified ? 'success' : 'danger'"
+                >
+                  {{ user()?.email_verified ? 'Đã xác thực' : 'Chưa xác thực' }}
+                </span>
+              }
+
+              <span class="meta-item tabular-nums">
+                <app-icon name="calendar" [size]="15" class="text-subtle" />
+                <span>Tham gia: {{ formattedJoinDate() }}</span>
+              </span>
             </div>
-          </section>
+          </div>
+        </section>
 
-          <div class="grid-2">
-            <!-- Section 1: Basic Info -->
-            <section class="card">
-              <div class="card-header">
-                <h3>Thông tin cơ bản</h3>
-                <p class="muted">Thay đổi tên hiển thị và địa chỉ email</p>
+        <div class="lg-grid-2">
+          <!-- Section 1: Basic Info -->
+          <section class="lg-ui-card">
+            <div class="lg-ui-card__header">
+              <h3>Thông tin cơ bản</h3>
+              <p>Thay đổi tên hiển thị và địa chỉ email</p>
+            </div>
+
+            <form class="lg-form" (ngSubmit)="onUpdateProfile()" novalidate>
+              <div class="lg-field">
+                <label class="lg-field-label" for="profile-username">Tên đăng nhập (Username)</label>
+                <div class="lg-input-wrap lg-input-wrap--disabled">
+                  <span class="lg-input-icon">
+                    <app-icon name="person" [size]="16" />
+                  </span>
+                  <input
+                    id="profile-username"
+                    type="text"
+                    class="lg-input lg-input--with-leading"
+                    [value]="user()?.username || ''"
+                    disabled
+                  />
+                </div>
+                <p class="lg-field-hint">Tên đăng nhập là định danh cố định không thể thay đổi</p>
               </div>
 
-              <form class="auth-form" (ngSubmit)="onUpdateProfile()" novalidate>
-                <div class="field">
-                  <label>Tên đăng nhập (Username)</label>
-                  <input type="text" [value]="user()?.username || ''" disabled />
-                  <span class="field-hint">Tên đăng nhập là định danh cố định không thể thay đổi</span>
-                </div>
-
-                <div class="field">
-                  <label for="profile-display-name">Tên hiển thị <span class="req">*</span></label>
+              <div class="lg-field">
+                <label class="lg-field-label" for="profile-display-name">
+                  Tên hiển thị<span class="lg-req" aria-hidden="true">*</span>
+                </label>
+                <div class="lg-input-wrap">
+                  <span class="lg-input-icon">
+                    <app-icon name="badge" [size]="16" />
+                  </span>
                   <input
                     id="profile-display-name"
                     name="displayName"
                     type="text"
+                    class="lg-input lg-input--with-leading"
                     autocomplete="name"
                     placeholder="Nhập tên hiển thị…"
                     [ngModel]="displayName()"
@@ -108,13 +152,19 @@ import { AuthService } from '../../services/auth.service';
                     required
                   />
                 </div>
+              </div>
 
-                <div class="field">
-                  <label for="profile-email">Địa chỉ Email</label>
+              <div class="lg-field">
+                <label class="lg-field-label" for="profile-email">Địa chỉ Email</label>
+                <div class="lg-input-wrap" [class.lg-input-wrap--disabled]="isOAuth()">
+                  <span class="lg-input-icon">
+                    <app-icon name="mail" [size]="16" />
+                  </span>
                   <input
                     id="profile-email"
                     name="email"
                     type="email"
+                    class="lg-input lg-input--with-leading"
                     autocomplete="email"
                     spellcheck="false"
                     inputmode="email"
@@ -123,96 +173,114 @@ import { AuthService } from '../../services/auth.service';
                     [ngModel]="email()"
                     (ngModelChange)="email.set($event)"
                   />
-                  @if (isOAuth()) {
-                    <span class="field-hint">
-                      Tài khoản qua {{ user()?.provider }} không thể thay đổi email.
-                    </span>
-                  } @else if (email() !== user()?.email) {
-                    <span class="field-hint">
-                      Thay đổi email yêu cầu bạn xác thực lại địa chỉ mới này.
-                    </span>
+                </div>
+                @if (isOAuth()) {
+                  <p class="lg-field-hint">
+                    Tài khoản qua {{ user()?.provider }} không thể thay đổi email.
+                  </p>
+                } @else if (email() !== user()?.email) {
+                  <p class="lg-field-hint">
+                    Thay đổi email yêu cầu bạn xác thực lại địa chỉ mới này.
+                  </p>
+                }
+              </div>
+
+              <div class="form-actions">
+                <button
+                  type="submit"
+                  class="lg-btn lg-btn-accent lg-btn-ui"
+                  [disabled]="isUpdatingProfile()"
+                >
+                  @if (isUpdatingProfile()) {
+                    <span class="lg-spinner lg-spinner--sm" aria-hidden="true"></span>
+                    <span>Đang lưu…</span>
+                  } @else {
+                    <span>Lưu thay đổi</span>
                   }
-                </div>
-
-                <div class="form-actions">
-                  <button
-                    type="submit"
-                    class="btn btn-primary"
-                    [disabled]="isUpdatingProfile()"
-                  >
-                    {{ isUpdatingProfile() ? 'Đang lưu…' : 'Lưu thay đổi' }}
-                  </button>
-                </div>
-              </form>
-            </section>
-
-            <!-- Section 2: Email Verification -->
-            <section class="card">
-              <div class="card-header">
-                <h3>Xác thực Email</h3>
-                <p class="muted">Xác nhận quyền sở hữu email để nhận thông báo và bảo mật</p>
+                </button>
               </div>
+            </form>
+          </section>
 
-              <div class="info-list">
-                <div class="info-row">
-                  <span class="muted">Email cần xác thực</span>
-                  <strong>{{ user()?.email || 'Chưa có email' }}</strong>
-                </div>
-                <div class="info-row">
-                  <span class="muted">Trạng thái</span>
-                  <span
-                    class="badge"
-                    [class.badge-success]="user()?.email_verified"
-                    [class.badge-danger]="!user()?.email_verified"
-                  >
-                    {{ user()?.email_verified ? 'Đã xác thực' : 'Chưa xác thực' }}
-                  </span>
-                </div>
+          <!-- Section 2: Email Verification -->
+          <section class="lg-ui-card">
+            <div class="lg-ui-card__header">
+              <h3>Xác thực Email</h3>
+              <p>Xác nhận quyền sở hữu email để nhận thông báo và bảo mật</p>
+            </div>
+
+            <div class="lg-ui-well info-well-list">
+              <div class="info-well-row">
+                <span class="text-muted">Email cần xác thực</span>
+                <strong>{{ user()?.email || 'Chưa có email' }}</strong>
               </div>
+              <div class="info-well-row">
+                <span class="text-muted">Trạng thái</span>
+                <span
+                  class="lg-badge"
+                  [attr.data-tone]="user()?.email_verified ? 'success' : 'danger'"
+                >
+                  {{ user()?.email_verified ? 'Đã xác thực' : 'Chưa xác thực' }}
+                </span>
+              </div>
+            </div>
 
-              @if (user()?.email_verified) {
-                <div class="notice notice-success">
-                  <strong>Email của bạn đã được xác thực an toàn</strong>
-                  <p>
-                    @if (isOAuth()) {
-                      Địa chỉ email được liên kết và đồng bộ trực tiếp từ tài khoản {{ user()?.provider }}.
-                    } @else {
-                      Nếu bạn thay đổi địa chỉ email ở mục bên cạnh, hệ thống sẽ chuyển sang trạng thái chờ xác thực lại.
-                    }
-                  </p>
+            @if (user()?.email_verified) {
+              <div class="lg-notice lg-notice--success">
+                <div class="lg-notice__head">
+                  <app-icon name="check_circle" [size]="18" />
+                  <span>Email của bạn đã được xác thực an toàn</span>
                 </div>
-              } @else if (isOAuth()) {
-                <div class="notice">
-                  <strong>Tài khoản liên kết {{ user()?.provider }}</strong>
-                  <p>
-                    Email được quản lý bởi {{ user()?.provider }} và không cần xác thực thủ công.
-                  </p>
+                <p>
+                  @if (isOAuth()) {
+                    Địa chỉ email được liên kết và đồng bộ trực tiếp từ tài khoản {{ user()?.provider }}.
+                  } @else {
+                    Nếu bạn thay đổi địa chỉ email ở mục bên cạnh, hệ thống sẽ chuyển sang trạng thái chờ xác thực lại.
+                  }
+                </p>
+              </div>
+            } @else if (isOAuth()) {
+              <div class="lg-notice">
+                <div class="lg-notice__head">
+                  <app-icon name="info" [size]="18" class="text-accent" />
+                  <span>Tài khoản liên kết {{ user()?.provider }}</span>
                 </div>
-              } @else {
-                <div class="verify-actions">
-                  <button
-                    type="button"
-                    class="btn btn-outlined btn-block"
-                    [disabled]="isSendingCode() || countdown() > 0 || !user()?.email"
-                    (click)="onSendVerificationCode()"
-                  >
-                    @if (isSendingCode()) {
-                      Đang gửi mã…
-                    } @else if (countdown() > 0) {
-                      Gửi lại sau ({{ countdown() }}s)
-                    } @else {
-                      Gửi mã xác thực qua Email
-                    }
-                  </button>
+                <p>
+                  Email được quản lý bởi {{ user()?.provider }} và không cần xác thực thủ công.
+                </p>
+              </div>
+            } @else {
+              <div>
+                <button
+                  type="button"
+                  class="lg-btn lg-btn-secondary lg-btn-md lg-btn-block"
+                  [disabled]="isSendingCode() || countdown() > 0 || !user()?.email"
+                  (click)="onSendVerificationCode()"
+                >
+                  @if (isSendingCode()) {
+                    <span class="lg-spinner lg-spinner--sm" aria-hidden="true"></span>
+                    <span>Đang gửi mã…</span>
+                  } @else if (countdown() > 0) {
+                    <span>Gửi lại sau ({{ countdown() }}s)</span>
+                  } @else {
+                    <app-icon name="send" [size]="16" />
+                    <span>Gửi mã xác thực qua Email</span>
+                  }
+                </button>
 
-                  @if (codeSent()) {
-                    <form class="auth-form otp-form" (ngSubmit)="onVerifyCode()" novalidate>
-                      <div class="field">
-                        <label for="otp-code">Mã OTP 6 chữ số</label>
+                @if (codeSent()) {
+                  <form class="lg-form otp-form" (ngSubmit)="onVerifyCode()" novalidate>
+                    <div class="lg-field">
+                      <label class="lg-field-label" for="otp-code">Mã OTP 6 chữ số</label>
+                      <div class="lg-input-wrap">
+                        <span class="lg-input-icon">
+                          <app-icon name="pin" [size]="16" />
+                        </span>
                         <input
                           id="otp-code"
                           name="otpCode"
                           type="text"
+                          class="lg-input lg-input--with-leading font-mono"
                           inputmode="numeric"
                           spellcheck="false"
                           maxlength="10"
@@ -220,130 +288,175 @@ import { AuthService } from '../../services/auth.service';
                           [ngModel]="otpCode()"
                           (ngModelChange)="otpCode.set($event)"
                         />
-                        <span class="field-hint">Mã xác thực có hiệu lực trong vòng 15 phút.</span>
                       </div>
-                      <div class="form-actions">
-                        <button
-                          type="submit"
-                          class="btn btn-primary"
-                          [disabled]="isVerifyingCode() || !otpCode().trim()"
-                        >
-                          {{ isVerifyingCode() ? 'Đang xác nhận…' : 'Xác nhận mã' }}
-                        </button>
-                      </div>
-                    </form>
-                  }
-                </div>
-              }
-            </section>
+                      <p class="lg-field-hint">Mã xác thực có hiệu lực trong vòng 15 phút.</p>
+                    </div>
+                    <div class="form-actions">
+                      <button
+                        type="submit"
+                        class="lg-btn lg-btn-accent lg-btn-ui"
+                        [disabled]="isVerifyingCode() || !otpCode().trim()"
+                      >
+                        @if (isVerifyingCode()) {
+                          <span class="lg-spinner lg-spinner--sm" aria-hidden="true"></span>
+                          <span>Đang xác nhận…</span>
+                        } @else {
+                          <span>Xác nhận mã</span>
+                        }
+                      </button>
+                    </div>
+                  </form>
+                }
+              </div>
+            }
+          </section>
+        </div>
+
+        <!-- Section 3: Security & Password -->
+        <section class="lg-ui-card">
+          <div class="lg-ui-card__header">
+            <h3>Bảo mật &amp; Mật khẩu</h3>
+            <p>Thay đổi mật khẩu đăng nhập tài khoản</p>
           </div>
 
-          <!-- Section 3: Change Password -->
-          <section class="card">
-            <div class="card-header">
-              <h3>Bảo mật & Mật khẩu</h3>
-              <p class="muted">Thay đổi mật khẩu đăng nhập tài khoản</p>
-            </div>
-
-            @if (isOAuth()) {
-              <div class="notice">
-                <strong>Tài khoản liên kết bên ngoài ({{ user()?.provider }})</strong>
-                <p>
-                  Tài khoản này được xác thực trực tiếp qua dịch vụ {{ user()?.provider }}. Bạn không cần thiết lập mật khẩu riêng cho hệ thống CodeRelay.
-                </p>
+          @if (isOAuth()) {
+            <div class="lg-notice">
+              <div class="lg-notice__head">
+                <app-icon name="info" [size]="18" class="text-accent" />
+                <span>Tài khoản liên kết bên ngoài ({{ user()?.provider }})</span>
               </div>
-            } @else {
-              <form class="auth-form password-form" (ngSubmit)="onChangePassword()" novalidate>
-                @if (passwordError()) {
-                  <div class="alert alert-error" role="alert">{{ passwordError() }}</div>
-                }
+              <p>
+                Tài khoản này được xác thực trực tiếp qua dịch vụ {{ user()?.provider }}. Bạn không cần thiết lập mật khẩu riêng cho hệ thống CodeRelay.
+              </p>
+            </div>
+          } @else {
+            <form class="lg-form password-form" (ngSubmit)="onChangePassword()" novalidate>
+              @if (passwordError()) {
+                <div class="lg-alert" data-tone="danger" role="alert">
+                  <span class="lg-alert__icon">
+                    <app-icon name="error" [size]="16" />
+                  </span>
+                  <div class="lg-alert__body">{{ passwordError() }}</div>
+                </div>
+              }
 
-                <div class="field">
-                  <label for="old-password">Mật khẩu hiện tại <span class="req">*</span></label>
-                  <div class="input-group">
-                    <input
-                      id="old-password"
-                      name="oldPassword"
-                      [type]="showOldPassword() ? 'text' : 'password'"
-                      autocomplete="current-password"
-                      placeholder="Nhập mật khẩu cũ…"
-                      [ngModel]="oldPassword()"
-                      (ngModelChange)="oldPassword.set($event)"
-                      required
-                    />
+              <div class="lg-field">
+                <label class="lg-field-label" for="old-password">
+                  Mật khẩu hiện tại<span class="lg-req" aria-hidden="true">*</span>
+                </label>
+                <div class="lg-input-wrap">
+                  <span class="lg-input-icon">
+                    <app-icon name="lock" [size]="16" />
+                  </span>
+                  <input
+                    id="old-password"
+                    name="oldPassword"
+                    class="lg-input lg-input--with-leading lg-input--with-trailing"
+                    [type]="showOldPassword() ? 'text' : 'password'"
+                    autocomplete="current-password"
+                    placeholder="Nhập mật khẩu cũ…"
+                    [ngModel]="oldPassword()"
+                    (ngModelChange)="oldPassword.set($event)"
+                    required
+                  />
+                  <div class="lg-input-trailing">
                     <button
                       type="button"
-                      class="input-toggle"
+                      class="lg-icon-btn lg-icon-btn--sm"
                       (click)="showOldPassword.set(!showOldPassword())"
+                      [attr.aria-label]="showOldPassword() ? 'Ẩn mật khẩu cũ' : 'Hiển thị mật khẩu cũ'"
                     >
-                      {{ showOldPassword() ? 'Ẩn' : 'Hiện' }}
+                      <app-icon [name]="showOldPassword() ? 'visibility_off' : 'visibility'" [size]="16" />
                     </button>
                   </div>
                 </div>
+              </div>
 
-                <div class="grid-2">
-                  <div class="field">
-                    <label for="new-password">Mật khẩu mới <span class="req">*</span></label>
-                    <div class="input-group">
-                      <input
-                        id="new-password"
-                        name="newPassword"
-                        [type]="showNewPassword() ? 'text' : 'password'"
-                        autocomplete="new-password"
-                        placeholder="Ít nhất 6 ký tự…"
-                        [ngModel]="newPassword()"
-                        (ngModelChange)="newPassword.set($event)"
-                        required
-                      />
+              <div class="lg-grid-2">
+                <div class="lg-field">
+                  <label class="lg-field-label" for="new-password">
+                    Mật khẩu mới<span class="lg-req" aria-hidden="true">*</span>
+                  </label>
+                  <div class="lg-input-wrap">
+                    <span class="lg-input-icon">
+                      <app-icon name="lock_reset" [size]="16" />
+                    </span>
+                    <input
+                      id="new-password"
+                      name="newPassword"
+                      class="lg-input lg-input--with-leading lg-input--with-trailing"
+                      [type]="showNewPassword() ? 'text' : 'password'"
+                      autocomplete="new-password"
+                      placeholder="Ít nhất 6 ký tự…"
+                      [ngModel]="newPassword()"
+                      (ngModelChange)="newPassword.set($event)"
+                      required
+                    />
+                    <div class="lg-input-trailing">
                       <button
                         type="button"
-                        class="input-toggle"
+                        class="lg-icon-btn lg-icon-btn--sm"
                         (click)="showNewPassword.set(!showNewPassword())"
+                        [attr.aria-label]="showNewPassword() ? 'Ẩn mật khẩu mới' : 'Hiển thị mật khẩu mới'"
                       >
-                        {{ showNewPassword() ? 'Ẩn' : 'Hiện' }}
+                        <app-icon [name]="showNewPassword() ? 'visibility_off' : 'visibility'" [size]="16" />
                       </button>
                     </div>
                   </div>
+                </div>
 
-                  <div class="field">
-                    <label for="confirm-new-password">Xác nhận mật khẩu mới <span class="req">*</span></label>
-                    <div class="input-group">
-                      <input
-                        id="confirm-new-password"
-                        name="confirmPassword"
-                        [type]="showConfirmPassword() ? 'text' : 'password'"
-                        autocomplete="new-password"
-                        placeholder="Nhập lại mật khẩu…"
-                        [ngModel]="confirmPassword()"
-                        (ngModelChange)="confirmPassword.set($event)"
-                        required
-                      />
+                <div class="lg-field">
+                  <label class="lg-field-label" for="confirm-new-password">
+                    Xác nhận mật khẩu mới<span class="lg-req" aria-hidden="true">*</span>
+                  </label>
+                  <div class="lg-input-wrap">
+                    <span class="lg-input-icon">
+                      <app-icon name="lock_reset" [size]="16" />
+                    </span>
+                    <input
+                      id="confirm-new-password"
+                      name="confirmPassword"
+                      class="lg-input lg-input--with-leading lg-input--with-trailing"
+                      [type]="showConfirmPassword() ? 'text' : 'password'"
+                      autocomplete="new-password"
+                      placeholder="Nhập lại mật khẩu…"
+                      [ngModel]="confirmPassword()"
+                      (ngModelChange)="confirmPassword.set($event)"
+                      required
+                    />
+                    <div class="lg-input-trailing">
                       <button
                         type="button"
-                        class="input-toggle"
+                        class="lg-icon-btn lg-icon-btn--sm"
                         (click)="showConfirmPassword.set(!showConfirmPassword())"
+                        [attr.aria-label]="showConfirmPassword() ? 'Ẩn mật khẩu xác nhận' : 'Hiển thị mật khẩu xác nhận'"
                       >
-                        {{ showConfirmPassword() ? 'Ẩn' : 'Hiện' }}
+                        <app-icon [name]="showConfirmPassword() ? 'visibility_off' : 'visibility'" [size]="16" />
                       </button>
                     </div>
                   </div>
                 </div>
+              </div>
 
-                <div>
-                  <button
-                    type="submit"
-                    class="btn btn-primary"
-                    [disabled]="isChangingPassword()"
-                  >
-                    {{ isChangingPassword() ? 'Đang cập nhật…' : 'Đổi mật khẩu' }}
-                  </button>
-                </div>
-              </form>
-            }
-          </section>
-        }
-      </main>
-    </div>
+              <div style="padding-top: 0.25rem;">
+                <button
+                  type="submit"
+                  class="lg-btn lg-btn-primary lg-btn-ui"
+                  [disabled]="isChangingPassword()"
+                >
+                  @if (isChangingPassword()) {
+                    <span class="lg-spinner lg-spinner--sm" aria-hidden="true"></span>
+                    <span>Đang cập nhật…</span>
+                  } @else {
+                    <span>Đổi mật khẩu</span>
+                  }
+                </button>
+              </div>
+            </form>
+          }
+        </section>
+      }
+    </app-shell>
   `,
 })
 export class ProfileComponent {

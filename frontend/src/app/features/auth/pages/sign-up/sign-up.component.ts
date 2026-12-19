@@ -2,6 +2,8 @@ import { Component, DestroyRef, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { extractErrorMessage } from '../../../../core/services/http-error';
+import { ThemeService } from '../../../../core/services/theme.service';
+import { IconComponent } from '../../../../shared/components/icon/icon.component';
 import { AuthApiService } from '../../services/auth-api.service';
 
 interface FieldErrors {
@@ -15,189 +17,309 @@ interface FieldErrors {
 @Component({
   selector: 'app-sign-up',
   standalone: true,
-  imports: [FormsModule, RouterLink],
+  imports: [FormsModule, RouterLink, IconComponent],
   template: `
     <div class="auth-layout">
+      <!-- Left Brand Panel (Desktop) -->
       <aside class="auth-brand-panel">
-        <div class="brand-mark">
-          <span class="brand-badge">&lt;/&gt;</span>
-          <span class="brand-name">CodeRelay</span>
+        <div class="auth-brand-mark">
+          <span class="auth-brand-icon">
+            <app-icon name="code" [size]="22" />
+          </span>
+          <span class="auth-brand-name">CodeRelay</span>
         </div>
 
-        <div class="brand-hero">
-          <h2>
-            Khởi tạo tài khoản mới.
-            <span>Tham gia luyện tập và thi đấu lập trình cùng nhóm.</span>
-          </h2>
-          <p>
-            Sau khi đăng ký, bạn có thể đăng nhập, xác thực email và bắt đầu các phiên lập trình tiếp sức ngay lập tức.
-          </p>
+        <div class="auth-brand-body">
+          <div class="auth-brand-copy">
+            <h2>
+              Khởi tạo tài khoản mới.
+              <span>Tham gia luyện tập và thi đấu lập trình cùng nhóm.</span>
+            </h2>
+            <p>
+              Sau khi đăng ký, bạn có thể đăng nhập, xác thực email và bắt đầu các phiên lập trình tiếp sức ngay lập tức.
+            </p>
+          </div>
         </div>
 
-        <div class="brand-footer">CodeRelay – Code Together, Take Turns, Solve Together!</div>
+        <div class="auth-brand-footer">
+          CodeRelay — Code Together, Take Turns, Solve Together
+        </div>
       </aside>
 
+      <!-- Right SignUp Column -->
       <main class="auth-main">
-        <div class="auth-card">
-          <header class="auth-header">
-            <div class="brand-mark brand-mark-mobile">
-              <span class="brand-badge">&lt;/&gt;</span>
-              <span class="brand-name">CodeRelay</span>
-            </div>
-            <h1>Tạo tài khoản mới</h1>
-            <p>Tham gia hệ thống lập trình tiếp sức <strong>CodeRelay</strong></p>
-          </header>
+        <div class="auth-theme-toggle">
+          <button
+            type="button"
+            class="lg-icon-btn lg-icon-btn--md"
+            (click)="themeService.toggleTheme()"
+            [attr.aria-label]="themeService.isDark() ? 'Chuyển sang giao diện sáng' : 'Chuyển sang giao diện tối'"
+          >
+            <app-icon [name]="themeService.isDark() ? 'sun' : 'moon'" [size]="18" />
+          </button>
+        </div>
 
-          @if (generalError()) {
-            <div class="alert alert-error" role="alert" aria-live="polite">
-              <strong>Đăng ký không thành công</strong>
-              <span>{{ generalError() }}</span>
-            </div>
-          }
-
-          @if (isSuccess()) {
-            <div class="alert alert-success" role="status" aria-live="polite">
-              <span>Đăng ký tài khoản thành công! Đang chuyển đến trang đăng nhập…</span>
-            </div>
-          }
-
-          <form class="auth-form" (ngSubmit)="onSubmit()" novalidate>
-            <div class="field">
-              <label for="signup-display-name">Họ và tên</label>
-              <input
-                id="signup-display-name"
-                name="displayName"
-                type="text"
-                autocomplete="name"
-                placeholder="Nguyễn Văn A"
-                [ngModel]="displayName()"
-                (ngModelChange)="onFieldChange('displayName', $event)"
-                [disabled]="loading() || isSuccess()"
-              />
-              @if (fieldErrors().displayName) {
-                <span class="field-error">{{ fieldErrors().displayName }}</span>
-              }
-            </div>
-
-            <div class="field">
-              <label for="signup-username">Tên đăng nhập <span class="req">*</span></label>
-              <input
-                id="signup-username"
-                name="username"
-                type="text"
-                autocomplete="username"
-                spellcheck="false"
-                placeholder="Tối thiểu 3 ký tự…"
-                [ngModel]="username()"
-                (ngModelChange)="onFieldChange('username', $event)"
-                [disabled]="loading() || isSuccess()"
-                required
-              />
-              @if (fieldErrors().username) {
-                <span class="field-error">{{ fieldErrors().username }}</span>
-              }
-            </div>
-
-            <div class="field">
-              <label for="signup-email">Email <span class="req">*</span></label>
-              <input
-                id="signup-email"
-                name="email"
-                type="email"
-                autocomplete="email"
-                spellcheck="false"
-                inputmode="email"
-                placeholder="name@example.com"
-                [ngModel]="email()"
-                (ngModelChange)="onFieldChange('email', $event)"
-                [disabled]="loading() || isSuccess()"
-                required
-              />
-              @if (fieldErrors().email) {
-                <span class="field-error">{{ fieldErrors().email }}</span>
-              }
-            </div>
-
-            <div class="field">
-              <label for="signup-password">Mật khẩu <span class="req">*</span></label>
-              <div class="input-group">
-                <input
-                  id="signup-password"
-                  name="password"
-                  [type]="showPassword() ? 'text' : 'password'"
-                  autocomplete="new-password"
-                  placeholder="Tối thiểu 6 ký tự…"
-                  [ngModel]="password()"
-                  (ngModelChange)="onFieldChange('password', $event)"
-                  [disabled]="loading() || isSuccess()"
-                  required
-                />
-                <button
-                  type="button"
-                  class="input-toggle"
-                  (click)="showPassword.set(!showPassword())"
-                  [disabled]="loading() || isSuccess()"
-                >
-                  {{ showPassword() ? 'Ẩn' : 'Hiện' }}
-                </button>
+        <div class="auth-card-wrap auth-card-wrap--wide">
+          <div class="lg-ui-card lg-ui-card--window">
+            <header class="auth-card-header">
+              <div class="auth-brand-mark auth-brand-mobile">
+                <span class="auth-brand-icon">
+                  <app-icon name="code" [size]="22" />
+                </span>
+                <span class="auth-brand-name">CodeRelay</span>
               </div>
-              @if (fieldErrors().password) {
-                <span class="field-error">{{ fieldErrors().password }}</span>
-              }
-            </div>
+              <h1>Tạo tài khoản mới</h1>
+              <p>Tham gia hệ thống lập trình tiếp sức <strong>CodeRelay</strong></p>
+            </header>
 
-            <div class="field">
-              <label for="signup-confirm-password">Xác nhận mật khẩu <span class="req">*</span></label>
-              <div class="input-group">
-                <input
-                  id="signup-confirm-password"
-                  name="confirmPassword"
-                  [type]="showConfirmPassword() ? 'text' : 'password'"
-                  autocomplete="new-password"
-                  placeholder="Nhập lại mật khẩu…"
-                  [ngModel]="confirmPassword()"
-                  (ngModelChange)="onFieldChange('confirmPassword', $event)"
-                  [disabled]="loading() || isSuccess()"
-                  required
-                />
-                <button
-                  type="button"
-                  class="input-toggle"
-                  (click)="showConfirmPassword.set(!showConfirmPassword())"
-                  [disabled]="loading() || isSuccess()"
-                >
-                  {{ showConfirmPassword() ? 'Ẩn' : 'Hiện' }}
-                </button>
+            <div class="auth-stack" style="gap: 1rem;">
+              @if (generalError()) {
+                <div class="lg-alert" data-tone="danger" role="alert" aria-live="polite">
+                  <span class="lg-alert__icon">
+                    <app-icon name="error" [size]="16" />
+                  </span>
+                  <div class="lg-alert__body">
+                    <span class="lg-alert__title">Đăng ký không thành công</span>
+                    <span class="lg-alert__text">{{ generalError() }}</span>
+                  </div>
+                </div>
+              }
+
+              @if (isSuccess()) {
+                <div class="lg-alert" data-tone="success" role="status" aria-live="polite">
+                  <span class="lg-alert__icon">
+                    <app-icon name="check_circle" [size]="16" />
+                  </span>
+                  <div class="lg-alert__body">
+                    <span class="lg-alert__title">Đăng ký tài khoản thành công! Đang chuyển đến trang đăng nhập…</span>
+                  </div>
+                </div>
+              }
+
+              <form class="lg-form" (ngSubmit)="onSubmit()" novalidate>
+                <div class="lg-field">
+                  <label class="lg-field-label" for="signup-display-name">Họ và tên</label>
+                  <div
+                    class="lg-input-wrap"
+                    [class.lg-input-wrap--error]="fieldErrors().displayName"
+                    [class.lg-input-wrap--disabled]="loading() || isSuccess()"
+                  >
+                    <span class="lg-input-icon">
+                      <app-icon name="badge" [size]="16" />
+                    </span>
+                    <input
+                      id="signup-display-name"
+                      name="displayName"
+                      type="text"
+                      class="lg-input lg-input--with-leading"
+                      autocomplete="name"
+                      placeholder="Nguyễn Văn A"
+                      [ngModel]="displayName()"
+                      (ngModelChange)="onFieldChange('displayName', $event)"
+                      [disabled]="loading() || isSuccess()"
+                      [attr.aria-invalid]="fieldErrors().displayName ? 'true' : null"
+                    />
+                  </div>
+                  @if (fieldErrors().displayName) {
+                    <p class="lg-field-error" role="alert">
+                      <app-icon name="error" [size]="14" />
+                      <span>{{ fieldErrors().displayName }}</span>
+                    </p>
+                  }
+                </div>
+
+                <div class="lg-field">
+                  <label class="lg-field-label" for="signup-username">
+                    Tên đăng nhập<span class="lg-req" aria-hidden="true">*</span>
+                  </label>
+                  <div
+                    class="lg-input-wrap"
+                    [class.lg-input-wrap--error]="fieldErrors().username"
+                    [class.lg-input-wrap--disabled]="loading() || isSuccess()"
+                  >
+                    <span class="lg-input-icon">
+                      <app-icon name="person" [size]="16" />
+                    </span>
+                    <input
+                      id="signup-username"
+                      name="username"
+                      type="text"
+                      class="lg-input lg-input--with-leading"
+                      autocomplete="username"
+                      spellcheck="false"
+                      placeholder="Tối thiểu 3 ký tự…"
+                      [ngModel]="username()"
+                      (ngModelChange)="onFieldChange('username', $event)"
+                      [disabled]="loading() || isSuccess()"
+                      [attr.aria-invalid]="fieldErrors().username ? 'true' : null"
+                      required
+                    />
+                  </div>
+                  @if (fieldErrors().username) {
+                    <p class="lg-field-error" role="alert">
+                      <app-icon name="error" [size]="14" />
+                      <span>{{ fieldErrors().username }}</span>
+                    </p>
+                  }
+                </div>
+
+                <div class="lg-field">
+                  <label class="lg-field-label" for="signup-email">
+                    Email<span class="lg-req" aria-hidden="true">*</span>
+                  </label>
+                  <div
+                    class="lg-input-wrap"
+                    [class.lg-input-wrap--error]="fieldErrors().email"
+                    [class.lg-input-wrap--disabled]="loading() || isSuccess()"
+                  >
+                    <span class="lg-input-icon">
+                      <app-icon name="mail" [size]="16" />
+                    </span>
+                    <input
+                      id="signup-email"
+                      name="email"
+                      type="email"
+                      class="lg-input lg-input--with-leading"
+                      autocomplete="email"
+                      spellcheck="false"
+                      inputmode="email"
+                      placeholder="name@example.com"
+                      [ngModel]="email()"
+                      (ngModelChange)="onFieldChange('email', $event)"
+                      [disabled]="loading() || isSuccess()"
+                      [attr.aria-invalid]="fieldErrors().email ? 'true' : null"
+                      required
+                    />
+                  </div>
+                  @if (fieldErrors().email) {
+                    <p class="lg-field-error" role="alert">
+                      <app-icon name="error" [size]="14" />
+                      <span>{{ fieldErrors().email }}</span>
+                    </p>
+                  }
+                </div>
+
+                <div class="lg-field">
+                  <label class="lg-field-label" for="signup-password">
+                    Mật khẩu<span class="lg-req" aria-hidden="true">*</span>
+                  </label>
+                  <div
+                    class="lg-input-wrap"
+                    [class.lg-input-wrap--error]="fieldErrors().password"
+                    [class.lg-input-wrap--disabled]="loading() || isSuccess()"
+                  >
+                    <span class="lg-input-icon">
+                      <app-icon name="lock" [size]="16" />
+                    </span>
+                    <input
+                      id="signup-password"
+                      name="password"
+                      class="lg-input lg-input--with-leading lg-input--with-trailing"
+                      [type]="showPassword() ? 'text' : 'password'"
+                      autocomplete="new-password"
+                      placeholder="Tối thiểu 6 ký tự…"
+                      [ngModel]="password()"
+                      (ngModelChange)="onFieldChange('password', $event)"
+                      [disabled]="loading() || isSuccess()"
+                      [attr.aria-invalid]="fieldErrors().password ? 'true' : null"
+                      required
+                    />
+                    <div class="lg-input-trailing">
+                      <button
+                        type="button"
+                        class="lg-icon-btn lg-icon-btn--sm"
+                        (click)="showPassword.set(!showPassword())"
+                        [disabled]="loading() || isSuccess()"
+                        [attr.aria-label]="showPassword() ? 'Ẩn mật khẩu' : 'Hiển thị mật khẩu'"
+                      >
+                        <app-icon [name]="showPassword() ? 'visibility_off' : 'visibility'" [size]="16" />
+                      </button>
+                    </div>
+                  </div>
+                  @if (fieldErrors().password) {
+                    <p class="lg-field-error" role="alert">
+                      <app-icon name="error" [size]="14" />
+                      <span>{{ fieldErrors().password }}</span>
+                    </p>
+                  }
+                </div>
+
+                <div class="lg-field">
+                  <label class="lg-field-label" for="signup-confirm-password">
+                    Xác nhận mật khẩu<span class="lg-req" aria-hidden="true">*</span>
+                  </label>
+                  <div
+                    class="lg-input-wrap"
+                    [class.lg-input-wrap--error]="fieldErrors().confirmPassword"
+                    [class.lg-input-wrap--disabled]="loading() || isSuccess()"
+                  >
+                    <span class="lg-input-icon">
+                      <app-icon name="lock_reset" [size]="16" />
+                    </span>
+                    <input
+                      id="signup-confirm-password"
+                      name="confirmPassword"
+                      class="lg-input lg-input--with-leading lg-input--with-trailing"
+                      [type]="showConfirmPassword() ? 'text' : 'password'"
+                      autocomplete="new-password"
+                      placeholder="Nhập lại mật khẩu…"
+                      [ngModel]="confirmPassword()"
+                      (ngModelChange)="onFieldChange('confirmPassword', $event)"
+                      [disabled]="loading() || isSuccess()"
+                      [attr.aria-invalid]="fieldErrors().confirmPassword ? 'true' : null"
+                      required
+                    />
+                    <div class="lg-input-trailing">
+                      <button
+                        type="button"
+                        class="lg-icon-btn lg-icon-btn--sm"
+                        (click)="showConfirmPassword.set(!showConfirmPassword())"
+                        [disabled]="loading() || isSuccess()"
+                        [attr.aria-label]="showConfirmPassword() ? 'Ẩn mật khẩu' : 'Hiển thị mật khẩu'"
+                      >
+                        <app-icon [name]="showConfirmPassword() ? 'visibility_off' : 'visibility'" [size]="16" />
+                      </button>
+                    </div>
+                  </div>
+                  @if (fieldErrors().confirmPassword) {
+                    <p class="lg-field-error" role="alert">
+                      <app-icon name="error" [size]="14" />
+                      <span>{{ fieldErrors().confirmPassword }}</span>
+                    </p>
+                  }
+                </div>
+
+                <div style="padding-top: 0.25rem;">
+                  <button
+                    type="submit"
+                    class="lg-btn lg-btn-accent lg-btn-lg lg-btn-block"
+                    [disabled]="loading() || isSuccess()"
+                  >
+                    @if (loading()) {
+                      <span class="lg-spinner lg-spinner--sm" aria-hidden="true"></span>
+                      <span>Đang tạo tài khoản…</span>
+                    } @else {
+                      <span>Đăng ký tài khoản</span>
+                    }
+                  </button>
+                </div>
+              </form>
+
+              <div class="auth-footer-link">
+                Đã có tài khoản?
+                <a routerLink="/signin">Đăng nhập ngay</a>
               </div>
-              @if (fieldErrors().confirmPassword) {
-                <span class="field-error">{{ fieldErrors().confirmPassword }}</span>
-              }
             </div>
-
-            <button
-              type="submit"
-              class="btn btn-primary btn-lg btn-block"
-              [disabled]="loading() || isSuccess()"
-            >
-              @if (loading()) {
-                <span class="spinner" aria-hidden="true"></span>
-                <span>Đang tạo tài khoản…</span>
-              } @else {
-                <span>Đăng ký tài khoản</span>
-              }
-            </button>
-          </form>
-
-          <div class="auth-footer-link">
-            Đã có tài khoản?
-            <a routerLink="/signin">Đăng nhập ngay</a>
           </div>
+
+          <footer class="auth-mobile-footer">CodeRelay — Lập trình tiếp sức</footer>
         </div>
       </main>
     </div>
   `,
 })
 export class SignUpComponent {
+  readonly themeService = inject(ThemeService);
   private readonly authApi = inject(AuthApiService);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);

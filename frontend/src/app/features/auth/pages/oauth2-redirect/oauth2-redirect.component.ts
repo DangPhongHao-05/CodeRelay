@@ -1,17 +1,18 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { extractErrorMessage } from '../../../../core/services/http-error';
+import { IconComponent } from '../../../../shared/components/icon/icon.component';
 import { AuthApiService } from '../../services/auth-api.service';
 import { AuthService } from '../../services/auth.service';
 
 @Component({
   selector: 'app-oauth2-redirect',
   standalone: true,
-  imports: [RouterLink],
+  imports: [RouterLink, IconComponent],
   template: `
     <main class="center-screen">
-      <div class="auth-card text-center">
-        <h1>
+      <div class="lg-ui-card lg-ui-card--window lg-ui-card--elevated status-card">
+        <h1 class="ui-title-2">
           {{
             isProcessing()
               ? 'Đang xử lý đăng nhập ' + providerLabel() + '…'
@@ -20,27 +21,36 @@ import { AuthService } from '../../services/auth.service';
         </h1>
 
         @if (isProcessing()) {
-          <div class="status-block">
-            <div class="spinner spinner-lg" aria-hidden="true"></div>
-            <p class="muted">
+          <div class="status-card__body">
+            <div class="status-circle">
+              <span class="lg-spinner lg-spinner--lg" aria-hidden="true"></span>
+            </div>
+            <p class="ui-callout text-muted">
               Vui lòng đợi trong giây lát, hệ thống đang đồng bộ và xác thực thông tin tài khoản của bạn.
             </p>
           </div>
         } @else {
-          <div class="status-block">
-            <div class="alert alert-error">{{ errorMessage() }}</div>
-            <div class="button-stack">
-              <a routerLink="/signin" class="btn btn-primary btn-lg btn-block">
-                Về trang Đăng nhập
+          <div class="status-card__body">
+            <div class="status-circle status-circle--danger">
+              <app-icon name="error" [size]="24" />
+            </div>
+            <div class="lg-alert" data-tone="danger" role="alert" style="width: 100%; text-align: left;">
+              <div class="lg-alert__body">{{ errorMessage() }}</div>
+            </div>
+            <div class="status-actions">
+              <a routerLink="/signin" class="lg-btn lg-btn-accent lg-btn-lg lg-btn-block">
+                <app-icon name="login" [size]="16" />
+                <span>Về trang Đăng nhập</span>
               </a>
-              <a routerLink="/signup" class="btn btn-outlined btn-lg btn-block">
-                Về trang Đăng ký
+              <a routerLink="/signup" class="lg-btn lg-btn-secondary lg-btn-lg lg-btn-block">
+                <app-icon name="person_add" [size]="16" />
+                <span>Về trang Đăng ký</span>
               </a>
             </div>
           </div>
         }
       </div>
-      <footer class="screen-footer">CodeRelay – Lập trình tiếp sức</footer>
+      <footer class="screen-footer">CodeRelay — Lập trình tiếp sức</footer>
     </main>
   `,
 })
