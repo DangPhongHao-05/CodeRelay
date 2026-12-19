@@ -16,3 +16,5 @@ frontend/.angular/
 # OS / Misc
 .DS_Store
 Thumbs.db
+
+sample/

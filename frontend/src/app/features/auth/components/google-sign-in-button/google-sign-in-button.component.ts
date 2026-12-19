@@ -7,12 +7,12 @@ import { environment } from '../../../../../environments/environment';
   template: `
     <button
       type="button"
-      class="btn btn-outlined btn-lg btn-block"
+      class="lg-btn lg-btn-secondary lg-btn-lg lg-btn-block"
       [disabled]="disabled() || isLoading()"
       (click)="handleGoogleAuth()"
     >
       @if (isLoading()) {
-        <span class="spinner" aria-hidden="true"></span>
+        <span class="lg-spinner lg-spinner--sm" aria-hidden="true"></span>
         <span>Đang kết nối…</span>
       } @else {
         <svg class="google-icon" viewBox="0 0 24 24" aria-hidden="true">
