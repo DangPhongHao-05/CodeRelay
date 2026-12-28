@@ -24,10 +24,16 @@ import { AuthService } from '../auth/services/auth.service';
               <code class="font-mono">&#64;{{ authService.user()?.username }}</code>.
             </p>
           </div>
-          <a routerLink="/profile" class="lg-btn lg-btn-accent lg-btn-ui">
-            <app-icon name="person" [size]="16" />
-            <span>Hồ sơ cá nhân</span>
-          </a>
+          <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+            <a routerLink="/rooms" class="lg-btn lg-btn-accent lg-btn-ui">
+              <app-icon name="video" [size]="16" />
+              <span>Phòng chơi &amp; Video</span>
+            </a>
+            <a routerLink="/profile" class="lg-btn lg-btn-secondary lg-btn-ui">
+              <app-icon name="person" [size]="16" />
+              <span>Hồ sơ cá nhân</span>
+            </a>
+          </div>
         </div>
 
         <section class="lg-kpi-grid" aria-label="Thông tin tài khoản">

@@ -71,6 +71,18 @@ export interface BreadcrumbItem {
               <app-icon name="home" [size]="18" />
               <span class="truncate">Tổng quan</span>
             </a>
+
+            <a
+              routerLink="/rooms"
+              routerLinkActive=""
+              #roomsRla="routerLinkActive"
+              [attr.aria-current]="roomsRla.isActive ? 'page' : null"
+              class="lg-sidebar__item"
+              (click)="closeMobileSidebar()"
+            >
+              <app-icon name="video" [size]="18" />
+              <span class="truncate">Phòng chơi</span>
+            </a>
           </nav>
 
           <div class="lg-sidebar__section-title">Tài khoản</div>
@@ -232,6 +244,17 @@ export interface BreadcrumbItem {
         >
           <app-icon name="home" [size]="20" />
           <span>Tổng quan</span>
+        </a>
+
+        <a
+          routerLink="/rooms"
+          routerLinkActive=""
+          #roomsTabRla="routerLinkActive"
+          [attr.aria-current]="roomsTabRla.isActive ? 'page' : null"
+          class="lg-tabbar__tab"
+        >
+          <app-icon name="video" [size]="20" />
+          <span>Phòng chơi</span>
         </a>
 
         <a
