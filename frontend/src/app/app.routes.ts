@@ -29,6 +29,22 @@ export const routes: Routes = [
     canActivate: [authGuard],
   },
   {
+    path: 'rooms',
+    loadComponent: () =>
+      import('./features/rooms/pages/rooms-lobby/rooms-lobby.component').then(
+        (m) => m.RoomsLobbyComponent
+      ),
+    canActivate: [authGuard],
+  },
+  {
+    path: 'rooms/:roomRef',
+    loadComponent: () =>
+      import('./features/rooms/pages/room-detail/room-detail.component').then(
+        (m) => m.RoomDetailComponent
+      ),
+    canActivate: [authGuard],
+  },
+  {
     path: 'profile',
     component: ProfileComponent,
     canActivate: [authGuard],

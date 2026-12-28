@@ -49,7 +49,7 @@ public class SecurityConfig {
 		DefaultBearerTokenResolver delegate = new DefaultBearerTokenResolver();
 		return request -> {
 			String uri = request.getRequestURI();
-			if (uri != null && SKIP_BEARER_RESOLUTION_PATHS.contains(uri)) {
+			if (uri != null && (SKIP_BEARER_RESOLUTION_PATHS.contains(uri) || uri.startsWith("/api/ws/"))) {
 				return null;
 			}
 			return delegate.resolve(request);
@@ -104,6 +104,15 @@ public class SecurityConfig {
 
 						.requestMatchers(HttpMethod.GET, "/api/auth/google/callback").permitAll()
 						.requestMatchers(HttpMethod.GET, "/api/auth/mezon/callback").permitAll()
+
+						/// WebSocket (JWT validated in RoomWebSocketHandshakeInterceptor)
+
+						.requestMatchers("/api/ws/**").permitAll()
+
+						/// RoomController & LiveKitController
+
+						.requestMatchers("/api/rooms/**").authenticated()
+						.requestMatchers("/api/livekit/**").authenticated()
 
 						/// Public
 
